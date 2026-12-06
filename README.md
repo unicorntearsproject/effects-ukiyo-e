@@ -1,6 +1,6 @@
 # effects-ukiyo-e — Unicorn Viz effect pack
 
-**Version 0.4.1**
+**Version 0.4.2**
 
 Neon/steampunk ukiyo-e: a woodblock print that composes itself while you watch.
 
@@ -71,6 +71,12 @@ the plates; 0 freezes the current picture); Onden Watermill adds `flow_gain`
 
 ## Changelog
 
+- **0.4.2** — No more wrap pops: Floating World's wind, Onden Watermill's
+  current and wind, Night Parade's march and every print's shader clock ran
+  through wraps (at 100, 64 or 600 s) that jumped the picture 1.3-13x a frame
+  step, and the wind and march also jumped crossing zero when running
+  backwards; they now run unwrapped and fold only after hours on air (audit
+  2026-11-26 P2-9).
 - **0.4.1** — Speed changes no longer jump the prints.  All four integrate
   their motion on the CPU and now declare `SPEED_TIME_BIAS` /
   `SPEED_TIME_SCALE` 1 / 0 so core's `apply_speed` leaves their clock alone

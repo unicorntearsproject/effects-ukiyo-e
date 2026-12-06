@@ -60,13 +60,20 @@ import numpy as np
 from unicornviz.effects.base import AudioData, BaseEffect
 from unicornviz.vj_api import VJApi
 
-__version__ = '0.4.1'
+__version__ = '0.4.2'
 
 TAU = 2.0 * math.pi
 _NPETAL = 16
 _NCRANE = 6
 _NDRIP = 10
 _NFAN = 4
+# Bound for the wind phase and the shader clock.  Their consumers (fbm with
+# 2.05x octaves, per-cell random rates) share no period, so any wrap pops:
+# the wind's % 100 did, 43x a frame step, also every time it crossed zero
+# running backwards (audit 2026-11-26 P2-9).  They now run unwrapped and are
+# folded into +-16384 by math.remainder -- continuous through zero, and
+# float32 still resolves 0.002 there -- so a wrap takes hours on air.
+_WRAP = 32768.0
 
 _VERT = """
 #version 330
@@ -91,7 +98,7 @@ uniform float iHue;
 uniform float iZoom;
 uniform float iGlitter;
 uniform float iNeon;        // tweakable: how hot the neon runs
-uniform float iWind;        // shared drift, wrapped so the noise cannot pop
+uniform float iWind;        // shared drift, within +-16384 (see _WRAP)
 uniform float iSwell;       // 0..1 how much sea is running
 uniform float iCrest;       // x of the great crest, in world units
 uniform float iCrestY;      // y the crest reaches, for the plates above it
@@ -161,7 +168,7 @@ float waveEdge(vec2 p, float base, float amp, float phase, float crestH) {
 
 void main() {
     float A = iResolution.x / max(iResolution.y, 1.0);
-    float tb = mod(iTime, 600.0);
+    float tb = iTime;    // per-activation clock, see _WRAP
     // A punch of field of view on the beat, the same trick the rides use.
     vec2 p = (v_uv - 0.5) * vec2(A, 1.0) / max(iZoom * (1.0 - iPunch * 0.05), 0.05);
 
@@ -591,6 +598,9 @@ class FloatingWorld(BaseEffect):
         self._tbl_crane = np.zeros((_NCRANE, 4), dtype='f4')
         self._tbl_drip = np.zeros((_NDRIP, 4), dtype='f4')
         self._tbl_fan = np.zeros((_NFAN, 4), dtype='f4')
+        # The shader clock starts at a random phase in [0, 600) s, as the old
+        # mod(iTime, 600) did, and then runs unwrapped (see _WRAP).
+        self._clock0 = self.time - float(self.rng.uniform(0.0, 600.0))
 
     # ----------------------------------------------------------- the director
     def _ensure_anchors(self) -> None:
@@ -718,10 +728,9 @@ class FloatingWorld(BaseEffect):
         speed = max(0.05, float(self.parameters['speed']))
         step = dt * speed
 
-        # One wind, shared by every plate that moves. Wrapped at 100 so the
-        # noise and the drifts cannot pop when it comes round.
-        self._wind = (self._wind
-                      + step * self._wind_dir * (0.55 + self._mid * 1.1)) % 100.0
+        # One wind, shared by every plate that moves (bounded, see _WRAP).
+        self._wind = math.remainder(
+            self._wind + step * self._wind_dir * (0.55 + self._mid * 1.1), _WRAP)
 
         # The sea. The swell follows the low end but lags it, so the water has
         # weight; the crest wanders and turns at the edges of the sheet.
@@ -807,7 +816,7 @@ class FloatingWorld(BaseEffect):
         """Upload the plate weights and everything placed on the sheet."""
         p = self._prog
         gain = max(0.0, float(self.parameters['neon_gain']))
-        p['iTime'].value = float(self.time)
+        p['iTime'].value = math.remainder(self.time - self._clock0, _WRAP)
         p['iResolution'].value = (float(self.width), float(self.height))
         p['iBass'].value = self._bass
         p['iMid'].value = self._mid

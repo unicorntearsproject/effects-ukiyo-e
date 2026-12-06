@@ -47,11 +47,18 @@ import numpy as np
 from unicornviz.effects.base import AudioData, BaseEffect
 from unicornviz.vj_api import VJApi
 
-__version__ = '0.4.1'
+__version__ = '0.4.2'
 
 TAU = 2.0 * math.pi
 _BUCKETS = 12
 _NSPLASH = 8
+# Bound for the current and wind phases and the shader clock.  Their
+# consumers (per-row random rates, a sparkle hash at x9) share no period, so
+# any wrap pops: the % 100 wraps did, 18x a frame step (audit 2026-11-26
+# P2-9).  They now run unwrapped and are folded into +-16384 by
+# math.remainder -- float32 still resolves 0.002 there -- so a wrap takes
+# hours on air.
+_WRAP = 32768.0
 # Where the wheel sits, and how big it is. Shared by the shader and the CPU,
 # which needs them to know where a bucket throws its water.
 WHEEL_X = -0.16
@@ -86,8 +93,8 @@ uniform float iGlitter;
 uniform float iNeon;
 uniform float iSpin;        // the shaft angle: everything here hangs off it
 uniform float iFlow;        // how hard the chute is running, 0..1
-uniform float iCurrent;     // stream scroll, wrapped
-uniform float iWind;        // reed sway, wrapped
+uniform float iCurrent;     // stream scroll, within +-16384 (see _WRAP)
+uniform float iWind;        // reed sway, within +-16384 (see _WRAP)
 uniform float iSky;
 uniform vec4  iSplash[8];   // xy, z life, w size
 
@@ -141,7 +148,7 @@ float bucketWater(float phi) {
 
 void main() {
     float A = iResolution.x / max(iResolution.y, 1.0);
-    float tb = mod(iTime, 600.0);
+    float tb = iTime;    // per-activation clock, see _WRAP
     vec2 p = (v_uv - 0.5) * vec2(A, 1.0) / max(iZoom * (1.0 - iPunch * 0.045), 0.05);
 
     vec3 neonA = palette(iHue);
@@ -454,6 +461,9 @@ class OndenWatermill(BaseEffect):
         self._last_dump = self._dump_index(self._spin)
         self._splashes = np.zeros((_NSPLASH, 4), dtype=np.float64)
         self._tbl_splash = np.zeros((_NSPLASH, 4), dtype='f4')
+        # The shader clock starts at a random phase in [0, 600) s, as the old
+        # mod(iTime, 600) did, and then runs unwrapped (see _WRAP).
+        self._clock0 = self.time - float(self.rng.uniform(0.0, 600.0))
 
     @staticmethod
     def _dump_index(spin: float) -> int:
@@ -528,9 +538,9 @@ class OndenWatermill(BaseEffect):
         flow_gain = max(0.0, float(self.parameters['flow_gain']))
         self._flow = float(np.clip(
             (0.45 + self._bass * 0.55) * flow_gain, 0.0, 1.5))
-        self._current = (self._current
-                         + step * (0.7 + self._mid * 1.3)) % 100.0
-        self._wind = (self._wind + step * (0.5 + self._mid * 0.9)) % 100.0
+        self._current = math.remainder(
+            self._current + step * (0.7 + self._mid * 1.3), _WRAP)
+        self._wind = math.remainder(self._wind + step * (0.5 + self._mid * 0.9), _WRAP)
 
         for i in range(_NSPLASH):
             s = self._splashes[i]
@@ -542,7 +552,7 @@ class OndenWatermill(BaseEffect):
     def render(self) -> None:
         """Upload the shaft angle and everything hanging off it."""
         p = self._prog
-        p['iTime'].value = float(self.time)
+        p['iTime'].value = math.remainder(self.time - self._clock0, _WRAP)
         p['iResolution'].value = (float(self.width), float(self.height))
         p['iBass'].value = self._bass
         p['iMid'].value = self._mid

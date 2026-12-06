@@ -54,7 +54,7 @@ import numpy as np
 
 from unicornviz.effects.base import AudioData, BaseEffect
 
-__version__ = '0.4.1'
+__version__ = '0.4.2'
 
 _NYOKAI = 7
 # Wide enough that the line has gaps in it. At 2.80 the seven of them stood
@@ -63,6 +63,14 @@ _NYOKAI = 7
 _SPAN = 3.15
 _ROAD_Y = -0.340        # where the yokai's feet are
 _TAU = 2.0 * math.pi
+# Bound for the march phase and the shader clock.  Their consumers (fbm with
+# 2.05x octaves, noise and hashes at unrelated rates) share no period, so any
+# wrap pops: iMarch % 64 and mod(iTime, 600) did, 6.5x a frame step, and the
+# march also jumped crossing zero when the parade walks left (audit
+# 2026-11-26 P2-9).  Both now run unwrapped and are folded into +-16384 by
+# math.remainder -- continuous through zero, and float32 still resolves 0.002
+# there -- so a wrap takes hours on air.
+_WRAP = 32768.0
 
 _VERT = """
 #version 330
@@ -196,7 +204,7 @@ float yokai(vec2 q, int kind, float bob) {
 
 void main() {
     float A = iResolution.x / max(iResolution.y, 1.0);
-    float t = mod(iTime, 600.0);
+    float t = iTime;    // per-activation clock, see _WRAP
     vec2 p = (v_uv - 0.5) * vec2(A, 1.0);
     vec3 neon = palette(iHue);
     vec3 lampCol = mix(vec3(1.00, 0.66, 0.28), neon, 0.30);
@@ -420,6 +428,9 @@ class NightParade(BaseEffect):
 
         self._tbl_y = np.zeros((_NYOKAI, 4), dtype='f4')
         self._tbl_l = np.zeros((_NYOKAI, 4), dtype='f4')
+        # The shader clock starts at a random phase in [0, 600) s, as the old
+        # mod(iTime, 600) did, and then runs unwrapped (see _WRAP).
+        self._clock0 = self.time - float(self.rng.uniform(0.0, 600.0))
 
     def _x_of(self, i: int) -> float:
         """Where yokai *i* is standing, wrapped around the street."""
@@ -481,7 +492,7 @@ class NightParade(BaseEffect):
 
         p = self._prog
         p['iResolution'].value = (float(self.width), float(self.height))
-        p['iTime'].value = float(self.time)
+        p['iTime'].value = math.remainder(self.time - self._clock0, _WRAP)
         p['iBass'].value = self._bass
         p['iMid'].value = self._mid
         p['iTreble'].value = self._treble
@@ -490,7 +501,7 @@ class NightParade(BaseEffect):
         p['iGlitter'].value = self._glitter
         p['iNeon'].value = self._neon
         p['iMist'].value = float(np.clip(0.55 + self._mid * 0.6, 0.0, 1.5))
-        p['iMarch'].value = float(self._march % 64.0)
+        p['iMarch'].value = math.remainder(self._march, _WRAP)
         p['iMoon'].value = self._moon
         p['iYokai'].write(self._tbl_y.tobytes())
         p['iLamp'].write(self._tbl_l.tobytes())

@@ -55,13 +55,19 @@ import numpy as np
 from unicornviz.effects.base import AudioData, BaseEffect
 from unicornviz.vj_api import VJApi
 
-__version__ = '0.4.1'
+__version__ = '0.4.2'
 
 _NDRUM = 9
 _NBOLT = 4
 _RING_R = 0.36          # ring radius, in screen half-heights
 _DRUM_R = 0.083
 _TAU = 2.0 * math.pi
+# Bound for the shader clock.  It feeds fbm (2.05x octaves) and rain hashes
+# at unrelated rates, so no wrap is seamless: mod(iTime, 600) popped 8.6x a
+# frame step (audit 2026-11-26 P2-9).  The clock now runs unwrapped from a
+# random start in [0, 600) and is folded into +-16384 by math.remainder --
+# float32 still resolves 0.002 there -- so a wrap takes hours on air.
+_WRAP = 32768.0
 
 _VERT = """
 #version 330
@@ -150,7 +156,7 @@ float boltDist(vec2 p, vec2 a, vec2 b, float seed, out float along) {
 
 void main() {
     float A = iResolution.x / max(iResolution.y, 1.0);
-    float t = mod(iTime, 600.0);
+    float t = iTime;    // per-activation clock, see _WRAP
     vec2 p = (v_uv - 0.5) * vec2(A, 1.0);
     vec3 neon = palette(iHue);
     vec3 brass = vec3(0.72, 0.52, 0.20);
@@ -395,6 +401,9 @@ class RaijinDrums(BaseEffect):
         self._tbl_drum = np.zeros((_NDRUM, 4), dtype='f4')
         self._tbl_bolt = np.zeros((_NBOLT, 4), dtype='f4')
         self._tbl_bachi = np.zeros((2, 4), dtype='f4')
+        # The shader clock starts at a random phase in [0, 600) s, as the old
+        # mod(iTime, 600) did, and then runs unwrapped (see _WRAP).
+        self._clock0 = self.time - float(self.rng.uniform(0.0, 600.0))
 
     # ------------------------------------------------------------ the ring
     def _drum_pos(self, i: int) -> tuple[float, float]:
@@ -545,7 +554,7 @@ class RaijinDrums(BaseEffect):
 
         p = self._prog
         p['iResolution'].value = (float(self.width), float(self.height))
-        p['iTime'].value = float(self.time)
+        p['iTime'].value = math.remainder(self.time - self._clock0, _WRAP)
         p['iBass'].value = self._bass
         p['iMid'].value = self._mid
         p['iTreble'].value = self._treble
