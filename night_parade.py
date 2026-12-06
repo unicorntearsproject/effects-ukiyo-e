@@ -44,6 +44,9 @@ order, their sizes, the march's direction, and the moon's phase and place.
 
 Config keys (under ``[effects.NightParade]``):
     speed, reactivity, glitter, neon_gain
+
+``glitter`` and ``neon_gain`` are read once, at activation: a change made
+while the effect is on screen lands at its next activation.
 """
 from __future__ import annotations
 
@@ -54,7 +57,7 @@ import numpy as np
 
 from unicornviz.effects.base import AudioData, BaseEffect
 
-__version__ = '0.4.2'
+__version__ = '0.4.3'
 
 _NYOKAI = 7
 # Wide enough that the line has gaps in it. At 2.80 the seven of them stood
@@ -419,6 +422,10 @@ class NightParade(BaseEffect):
         self._stride = 6.5 / np.sqrt(self._scale / 0.40)
         self._phase = self.rng.uniform(0.0, _TAU, size=_NYOKAI)
         self._hop = np.zeros(_NYOKAI)
+        # Set by update(); defined here so a render() before the first update
+        # draws the line standing still instead of raising (audit 2026-11-26
+        # P3-4).
+        self._bob = np.zeros(_NYOKAI)
 
         # Each lantern is a damped pendulum on its pole.
         self._theta = self.rng.uniform(-0.12, 0.12, size=_NYOKAI)

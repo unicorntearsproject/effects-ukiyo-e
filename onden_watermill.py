@@ -47,7 +47,7 @@ import numpy as np
 from unicornviz.effects.base import AudioData, BaseEffect
 from unicornviz.vj_api import VJApi
 
-__version__ = '0.4.2'
+__version__ = '0.4.3'
 
 TAU = 2.0 * math.pi
 _BUCKETS = 12

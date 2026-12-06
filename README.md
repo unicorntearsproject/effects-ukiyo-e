@@ -1,6 +1,6 @@
 # effects-ukiyo-e — Unicorn Viz effect pack
 
-**Version 0.4.2**
+**Version 0.4.3**
 
 Neon/steampunk ukiyo-e: a woodblock print that composes itself while you watch.
 
@@ -61,15 +61,26 @@ rasterizer rather than a simulation.
   its machinery through a pit wheel and a pinion, so a turning gear is
   millwright's vocabulary rather than borrowed steampunk. Hokusai's turtles are
   on the bank, because he put them there.
+- **Raijin's Drums** — the thunder god's ring of taiko, played as an
+  instrument: a beat chooses the next drum and throws the arm at it, and the
+  strike, the bolt and the lit storm follow from the arm arriving.
+- **Night Parade** — Hyakki Yagyo as a procession lit only by the lanterns it
+  carries; everything hangs off how far the line has walked.
 
 ## Tweakables
 
-Both take `speed`, `zoom`, `reactivity`, `glitter` and `neon_gain` (how hot the
-neon runs). Floating World adds `layer_churn` (how readily the director re-cuts
-the plates; 0 freezes the current picture); Onden Watermill adds `flow_gain`
-(how hard the chute runs).
+All four take `speed`, `reactivity`, `glitter` and `neon_gain` (how hot the
+neon runs). Floating World and Onden Watermill also take `zoom`. Floating World
+adds `layer_churn` (how readily the director re-cuts the plates; 0 freezes the
+current picture); Onden Watermill adds `flow_gain` (how hard the chute runs).
+Raijin's Drums and Night Parade read `glitter` and `neon_gain` once, at
+activation.
 
 ## Changelog
+
+- **0.4.3** — Night Parade no longer raises when it is drawn before its first
+  update (audit 2026-11-26 P3-4; core always updates first, so nothing changes
+  in normal running).
 
 - **0.4.2** — No more wrap pops: Floating World's wind, Onden Watermill's
   current and wind, Night Parade's march and every print's shader clock ran

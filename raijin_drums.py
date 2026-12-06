@@ -44,6 +44,9 @@ arm starts over, and the rain's slant.
 
 Config keys (under ``[effects.RaijinDrums]``):
     speed, reactivity, glitter, neon_gain
+
+``glitter`` and ``neon_gain`` are read once, at activation: a change made
+while the effect is on screen lands at its next activation.
 """
 from __future__ import annotations
 
@@ -55,7 +58,7 @@ import numpy as np
 from unicornviz.effects.base import AudioData, BaseEffect
 from unicornviz.vj_api import VJApi
 
-__version__ = '0.4.2'
+__version__ = '0.4.3'
 
 _NDRUM = 9
 _NBOLT = 4
