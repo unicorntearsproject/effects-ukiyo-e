@@ -54,7 +54,7 @@ import numpy as np
 
 from unicornviz.effects.base import AudioData, BaseEffect
 
-__version__ = '0.4.0'
+__version__ = '0.4.1'
 
 _NYOKAI = 7
 # Wide enough that the line has gaps in it. At 2.80 the seven of them stood
@@ -369,6 +369,9 @@ class NightParade(BaseEffect):
     NAME = 'Night Parade'
     AUTHOR = 'unicorn-viz'
     TAGS = ['ukiyo-e', 'neon', 'steampunk', 'groovy', 'energetic']
+    # Motion is CPU-integrated: a speed change leaves self.time alone.
+    SPEED_TIME_BIAS = 1.0
+    SPEED_TIME_SCALE = 0.0
     PING_PONG_FRIENDS = ["Raijin's Drums", 'Floating World', 'Onden Watermill']
 
     def _init(self) -> None:

@@ -47,7 +47,7 @@ import numpy as np
 from unicornviz.effects.base import AudioData, BaseEffect
 from unicornviz.vj_api import VJApi
 
-__version__ = '0.4.0'
+__version__ = '0.4.1'
 
 TAU = 2.0 * math.pi
 _BUCKETS = 12
@@ -418,6 +418,9 @@ class OndenWatermill(BaseEffect):
     NAME = 'Onden Watermill'
     AUTHOR = 'unicorn-viz'
     TAGS = ['ukiyo-e', 'neon', 'steampunk', 'groovy', 'chill', 'showcase']
+    # Motion is CPU-integrated: a speed change leaves self.time alone.
+    SPEED_TIME_BIAS = 1.0
+    SPEED_TIME_SCALE = 0.0
     PING_PONG_FRIENDS = ['Floating World', 'Audio Spectrum']
 
     # The wheel turns a whole bucket per beat, so a paddle tips at the bottom

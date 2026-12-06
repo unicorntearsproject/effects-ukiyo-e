@@ -60,7 +60,7 @@ import numpy as np
 from unicornviz.effects.base import AudioData, BaseEffect
 from unicornviz.vj_api import VJApi
 
-__version__ = '0.4.0'
+__version__ = '0.4.1'
 
 TAU = 2.0 * math.pi
 _NPETAL = 16
@@ -521,6 +521,9 @@ class FloatingWorld(BaseEffect):
     NAME = 'Floating World'
     AUTHOR = 'unicorn-viz'
     TAGS = ['ukiyo-e', 'neon', 'steampunk', 'groovy', 'energetic', 'showcase']
+    # Motion is CPU-integrated: a speed change leaves self.time alone.
+    SPEED_TIME_BIAS = 1.0
+    SPEED_TIME_SCALE = 0.0
     PING_PONG_FRIENDS = ['Audio Spectrum', 'Audio Waveforms']
 
     # Plates the director may ink. The sheet, the bokashi wash, the seal and

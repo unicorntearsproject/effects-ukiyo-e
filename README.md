@@ -1,6 +1,6 @@
 # effects-ukiyo-e — Unicorn Viz effect pack
 
-**Version 0.4.0**
+**Version 0.4.1**
 
 Neon/steampunk ukiyo-e: a woodblock print that composes itself while you watch.
 
@@ -71,6 +71,10 @@ the plates; 0 freezes the current picture); Onden Watermill adds `flow_gain`
 
 ## Changelog
 
+- **0.4.1** — Speed changes no longer jump the prints.  All four integrate
+  their motion on the CPU and now declare `SPEED_TIME_BIAS` /
+  `SPEED_TIME_SCALE` 1 / 0 so core's `apply_speed` leaves their clock alone
+  (audit 2026-11-26 P2-1).
 - **0.4.0** — Two more kinds of picture: an instrument, and a procession.
 
   *Raijin's Drums.* The thunder god's ring of taiko, treated as the percussion

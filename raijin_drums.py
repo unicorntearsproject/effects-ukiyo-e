@@ -55,7 +55,7 @@ import numpy as np
 from unicornviz.effects.base import AudioData, BaseEffect
 from unicornviz.vj_api import VJApi
 
-__version__ = '0.4.0'
+__version__ = '0.4.1'
 
 _NDRUM = 9
 _NBOLT = 4
@@ -343,6 +343,9 @@ class RaijinDrums(BaseEffect):
     NAME = "Raijin's Drums"
     AUTHOR = 'unicorn-viz'
     TAGS = ['ukiyo-e', 'neon', 'steampunk', 'intense', 'energetic', 'hard']
+    # Motion is CPU-integrated: a speed change leaves self.time alone.
+    SPEED_TIME_BIAS = 1.0
+    SPEED_TIME_SCALE = 0.0
     PING_PONG_FRIENDS = ['Floating World', 'Onden Watermill', 'Audio Spectrum']
 
     def _init(self) -> None:
